@@ -1,0 +1,40 @@
+package main
+
+import (
+	"im/ctrl"
+	"log"
+	"net/http"
+	"strings"
+	"text/template"
+)
+
+func RegisterView() {
+	tpl, err := template.ParseGlob("view/**/*.html")
+	if err != nil {
+		log.Fatalf("%s", err.Error())
+	}
+
+	for _, v := range tpl.Templates() {
+		tplname := v.Name()
+		if !strings.HasPrefix(tplname, "/") {
+			continue
+		}
+
+		http.HandleFunc(tplname, func(w http.ResponseWriter, r *http.Request) {
+			if err := tpl.ExecuteTemplate(w, tplname, nil); err != nil {
+				log.Fatalf("%s", err.Error())
+			}
+		})
+	}
+}
+
+func main() {
+	http.HandleFunc("/user/login", ctrl.UserLogin)
+	http.HandleFunc("/user/register", ctrl.UserRegister)
+
+	http.Handle("/asset/", http.FileServer(http.Dir(".")))
+
+	RegisterView()
+
+	http.ListenAndServe(":8080", nil)
+}
